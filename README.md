@@ -27,6 +27,10 @@ SV Recap processes captions locally. It has no analytics, cloud storage or autom
 
 You decide whether to follow an external link or copy the question and transcript into an AI chat. Review the text before sharing it. Use captions you have permission to use.
 
+## Support SV Recap
+
+If SV Recap saved you time and you’re inclined, [leave a one-time tip via Stripe](https://buy.stripe.com/00wbJ294M9vj1S3biCcV206). You choose the amount. Every feature stays free either way.
+
 ## Feedback
 
 [Report an issue](https://github.com/SkipMid/sv-recap/issues) with your browser and a short example that reproduces the problem. Issues are public. Please leave out private transcripts and personal information.
