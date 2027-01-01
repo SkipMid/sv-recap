@@ -87,6 +87,21 @@ function clock(sec){
  const n=Math.floor(sec),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;
  return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+s).slice(-2);
 }
+// Some YouTube desktop selections include both the clock and an attached
+// screen-reader label, e.g. "1:021 minute, 2 secondsSpoken words".
+function youtubeLine(line){
+ const match=line.match(/^((?:\d{1,3}:)?\d{1,3}:\d{2})(?=\d)/);
+ if(!match)return line;
+ const nums=match[1].split(':').map(Number).reverse();
+ const units=['second','minute','hour'],labels=[];
+ for(let i=nums.length-1;i>=0;i--){
+  if(nums[i]||(!i&&!labels.length))labels.push(nums[i]+' '+units[i]+(nums[i]===1?'':'s'));
+ }
+ const rest=line.slice(match[1].length);
+ const prefix=labels.join(', ');
+ if(!rest.startsWith(prefix))return line;
+ return match[1]+' '+rest.slice(prefix.length).trimStart();
+}
 function parse(text){
  if(text.length>MAX)throw Error('This transcript is over 3 million characters. Split it into smaller parts.');
  const raw=text.replace(/\r\n?/g,'\n').replace(/^\uFEFF/,'').trim();
@@ -97,6 +112,7 @@ function parse(text){
  const name=archive?decode((raw.match(/^# (.+)$/m)||[])[1]||'').replace(/\\([^\w\s])/g,'$1'):'';
  const link=archive?canonical((raw.match(/^- Source: (.+)$/m)||[])[1]||''):'';
  const rows=[],lines=body.split('\n');
+ const ytCopy=lines.some(l=>youtubeLine(l.trim())!==l.trim());
  let stamp=null,cache=[],ignore=false,timed=false,hadHeader=false;
  function flush(){
   let value=cache.join(' ').replace(/\s+/g,' ').trim();cache=[];
@@ -106,6 +122,10 @@ function parse(text){
  }
  for(let i=0;i<lines.length;i++){
   let line=lines[i].trim();
+  if(ytCopy){
+   if(/^Chapter \d+: /i.test(line)&&/^\s*(?:\d+:)?\d+:\d{2}/.test(lines[i+1]||''))continue;
+   line=youtubeLine(line);
+  }
   if(!line){ignore=false;if(cache.length){flush();stamp=null}continue}
   if(/^(?:NOTE|STYLE|REGION)(?:\s|$)/.test(line)){ignore=true;continue}
   if(ignore||/^(?:WEBVTT\b|Kind:|Language:)/i.test(line))continue;
