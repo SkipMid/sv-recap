@@ -1,0 +1,74 @@
+name: SV Recap Safari smoke test
+on:
+  push:
+    branches: [qa/mobile-safari-check]
+    paths: [.github/workflows/safari-check.yml]
+permissions: {}
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 9
+    steps:
+      - name: Run the published page in iOS Simulator and macOS Safari
+        run: |
+          cat > safari_check.py <<'PY'
+          import http.server, json, subprocess, threading, urllib.request, time
+          html=urllib.request.urlopen("https://skipmid.github.io/sv-recap/",timeout=30).read()
+          assert b'SV Recap Free' in html
+          print('Public build:',len(html),'bytes',flush=True)
+          page="""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>body{margin:0}iframe{width:100%;height:100vh;border:0}</style>
+          <iframe src="/app"></iframe>
+          <script>
+          let frame=document.querySelector('iframe');
+          frame.onload=async()=>{
+            const results=[], d=frame.contentDocument, by=id=>d.getElementById(id);
+            const ok=(key,val)=>results.push([key,!!val]);
+            const click=id=>by(id).click(), input=(id,s)=>{by(id).value=s;by(id).dispatchEvent(new Event('input'))};
+            try{
+              ok('entry width',d.documentElement.scrollWidth<=frame.clientWidth+1);
+              click('sample');ok('sample',by('summary').textContent.startsWith('7 passages'));
+              ok('6 highlights',by('items').children.length===6);
+              click('reset');input('raw','0:000 secondsThis is a test.\\n0:4545 secondsSearch for lensing.\\n1:021 minute, 2 secondsDone.');
+              input('source','https://youtu.be/9G5hE_tJIpA');click('make');
+              ok('timestamps',by('summary').textContent.includes('3 passages · Timestamped'));
+              input('find','lensing');ok('search',by('items').querySelector('mark').textContent==='lensing');
+              ok('time link',by('items').querySelector('a').href.endsWith('&t=45s'));
+              click('highlights');input('focus','lensing');ok('filter',by('items').children.length===1);
+              by('items').querySelector('button').click();ok('context',!!by('row-1'));
+              ok('results width',d.documentElement.scrollWidth<=frame.clientWidth+1);
+              click('reset');input('raw','https://youtu.be/9G5hE_tJIpA');click('make');ok('link warning',!!by('error').textContent);
+            }catch(err){results.push([err.message,false])}
+            await fetch('/report',{method:'POST',body:JSON.stringify({ua:navigator.userAgent,width:innerWidth,results})});
+          };
+          </script>""".encode()
+          seen=threading.Event()
+          reports=[]
+          class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+              self.send_response(200);self.send_header('Content-Type','text/html;charset=utf-8');self.end_headers();self.wfile.write(html if self.path=='/app' else page)
+            def do_POST(self):
+              if self.path!='/report':self.send_error(404);return
+              data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+              print(data,flush=True);reports.append(data);self.send_response(204);self.end_headers();seen.set()
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          url='http://127.0.0.1:'+str(server.server_port)+'/'
+          def sim(*args):
+            return subprocess.check_output(['xcrun','simctl',*args],text=True,timeout=210)
+          sets=json.loads(sim('list','devices','available','-j'))['devices']
+          devices=[(tuple(map(int,r.split('iOS-')[-1].split('-'))),v) for r,vs in sets.items() if 'iOS-' in r for v in vs if v['name'].startswith('iPhone')]
+          osver,phone=max(devices,key=lambda x:(x[0],x[1]['name']=='iPhone 16'))
+          print('Simulator:',osver,phone['name'],flush=True)
+          uid=phone['udid']
+          sim('bootstatus',uid,'-b')
+          sim('openurl',uid,url+'phone')
+          seen.wait(70)
+          seen.clear()
+          subprocess.run(['open','-a','Safari',url+'mac'],check=True)
+          seen.wait(45)
+          assert any('iPhone' in r['ua'] and 'Safari' in r['ua'] for r in reports),'Missing iPhone Safari'
+          assert any('Macintosh' in r['ua'] for r in reports),'Missing desktop Safari'
+          assert all(all(v for _,v in r['results']) for r in reports)
+          PY
+          python3 safari_check.py
