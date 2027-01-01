@@ -1,0 +1,87 @@
+name: SV Recap release browser checks
+on:
+  push:
+    branches: [qa/mobile-safari-check]
+    paths: [.github/workflows/desktop-check.yml]
+permissions: {}
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Exercise the public page and offline download
+        run: |
+          python3 -m venv checks
+          checks/bin/pip -q install selenium
+          checks/bin/python -u - <<'PY'
+          from selenium import webdriver
+          from selenium.webdriver.common.by import By
+          from selenium.webdriver.support.ui import WebDriverWait
+          from selenium.webdriver.chrome.service import Service as ChromeService
+          from selenium.webdriver.edge.service import Service as EdgeService
+          from selenium.webdriver.firefox.service import Service as FirefoxService
+          import tempfile, urllib.request, zipfile, hashlib, shutil, time, traceback, os
+          from pathlib import Path
+          url='https://skipmid.github.io/sv-recap/'
+          digest='54a12d14d63204167bac31b2ca538dc67be62c8628e836f33ca104403ffa9fe9'
+          base=Path(tempfile.mkdtemp())
+          def build(data):return hashlib.sha256(data).hexdigest()==digest
+          for _ in range(20):
+            if build(urllib.request.urlopen(url+'?qa='+str(time.time()),timeout=20).read()):break
+            time.sleep(5)
+          else:raise RuntimeError('Waiting for the new release')
+          def test(browser,name):
+            print(name,browser.capabilities['browserVersion'])
+            wait=WebDriverWait(browser,10)
+            el=lambda id:browser.find_element(By.ID,id)
+            click=lambda id:el(id).click()
+            def put(id,text):
+              browser.execute_script("arguments[0].value=arguments[1];arguments[0].dispatchEvent(new Event('input'))",el(id),text)
+            browser.get(url)
+            assert el('manual') and el('offline').is_displayed()
+            if not (base/'index.html').exists():
+              urllib.request.urlretrieve(el('offline').get_attribute('href'),base/'download.zip')
+              with zipfile.ZipFile(base/'download.zip') as f:
+                data=f.read('sv-recap-main/index.html')
+                assert build(data),'Unexpected offline build'
+                (base/'index.html').write_bytes(data)
+              print('Official offline ZIP verified against application digest',digest)
+            for path in [url,(base/'index.html').as_uri()]:
+              if path!=url:browser.get(path)
+              assert el('offline').is_displayed()==(path==url)
+              click('sample')
+              assert el('summary').text.startswith('7 passages') and len(el('items').find_elements(By.TAG_NAME,'li'))==6
+              click('reset')
+              put('raw','0:000 secondsCosts $2.49 at example.com.\n0:4545 secondsSearch for lensing.\n1:021 minute, 2 secondsDone.')
+              el('metadata').find_element(By.TAG_NAME,'summary').click()
+              el('source').send_keys('https://youtu.be/9G5hE_tJIpA')
+              click('make')
+              assert el('summary').text=='3 passages · Timestamped' and 'Costs $2.49 at example.com.' in el('items').text
+              el('find').send_keys('lensing')
+              assert el('items').find_element(By.TAG_NAME,'mark').text=='lensing' and el('items').find_element(By.TAG_NAME,'a').get_attribute('href').endswith('&t=45s')
+              click('highlights')
+              el('focus').send_keys('lensing')
+              el('items').find_element(By.TAG_NAME,'button').click()
+              assert 'lensing' in el('row-1').text
+              click('reset')
+              assert not el('raw').get_attribute('value')
+              (base/'check.vtt').write_text('WEBVTT\n\n00:00.000 --> 00:01.000\nA test.\n\n00:01.000 --> 00:04.000\nAnother test.')
+              el('file').send_keys(str(base/'check.vtt'))
+              wait.until(lambda _:el('result').is_displayed())
+              assert el('summary').text=='2 passages · Timestamped'
+              print('PASS',name,'live' if path==url else 'local file','sample, paste, timestamps, decimals, link, search, context, reset, WebVTT')
+          failed=[]
+          for name,opt,driver,service,binary,env in [
+            ('Edge',webdriver.EdgeOptions,webdriver.Edge,EdgeService,'msedgedriver','EDGEWEBDRIVER'),
+            ('Chrome',webdriver.ChromeOptions,webdriver.Chrome,ChromeService,'chromedriver','CHROMEWEBDRIVER'),
+            ('Firefox',webdriver.FirefoxOptions,webdriver.Firefox,FirefoxService,'geckodriver','GECKOWEBDRIVER')]:
+            try:
+              options=opt()
+              options.add_argument('-headless' if name=='Firefox' else '--headless=new')
+              exe=shutil.which(binary) or os.path.join(os.environ.get(env,''),binary)
+              with driver(options=options,service=service(executable_path=exe) if os.path.isfile(exe) else service()) as browser:test(browser,name)
+            except Exception:
+              traceback.print_exc()
+              failed.append(name)
+          assert not failed,failed
+          PY
