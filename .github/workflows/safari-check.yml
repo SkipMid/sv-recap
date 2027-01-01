@@ -7,13 +7,18 @@ permissions: {}
 jobs:
   safari:
     runs-on: macos-15
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - name: Run the published page in iOS Simulator and macOS Safari
         run: |
           cat > safari_check.py <<'PY'
           import http.server, json, subprocess, threading, urllib.request, time
-          html=urllib.request.urlopen("https://skipmid.github.io/sv-recap/",timeout=30).read()
+          import hashlib
+          for _ in range(24):
+            html=urllib.request.urlopen("https://skipmid.github.io/sv-recap/?check="+str(time.time()),timeout=30).read()
+            if hashlib.sha256(html).hexdigest()=='54a12d14d63204167bac31b2ca538dc67be62c8628e836f33ca104403ffa9fe9':break
+            time.sleep(6)
+          else:raise RuntimeError('New release has not reached Pages yet')
           assert b'SV Recap Free' in html
           print('Public build:',len(html),'bytes',flush=True)
           page="""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,6 +42,12 @@ jobs:
               click('highlights');input('focus','lensing');ok('filter',by('items').children.length===1);
               by('items').querySelector('button').click();ok('context',!!by('row-1'));
               ok('results width',d.documentElement.scrollWidth<=frame.clientWidth+1);
+              click('reset');input('raw','0:00 Costs $2.49 at example.com today.\\n0:20 Dr. Chen agrees.');click('make');
+              ok('decimals and names',by('items').children.length===2 && by('items').querySelector('p').textContent==='Costs $2.49 at example.com today.');
+              click('reset');
+              const w=frame.contentWindow;
+              await w.readFile(new w.File(['WEBVTT\\n\\n00:00.000 --> 00:03.000\\nStart.\\n\\n00:03.000 --> 00:05.000\\nEnd.'],'check.vtt',{type:'text/vtt'}));
+              ok('caption file',by('summary').textContent.includes('2 passages · Timestamped')&&by('items').textContent.includes('0:03'));
               click('reset');input('raw','https://youtu.be/9G5hE_tJIpA');click('make');ok('link warning',!!by('error').textContent);
             }catch(err){results.push([err.message,false])}
             await fetch('/report',{method:'POST',body:JSON.stringify({ua:navigator.userAgent,width:innerWidth,results})});
@@ -56,17 +67,34 @@ jobs:
           url='http://127.0.0.1:'+str(server.server_port)+'/'
           def sim(*args):
             return subprocess.check_output(['xcrun','simctl',*args],text=True,timeout=210)
+          subprocess.run(['open','-a','Safari',url+'mac'],check=True)
+          if not seen.wait(15):
+            subprocess.run(['open','-a','Safari',url+'mac'],check=True)
+            seen.wait(20)
+          seen.clear()
           sets=json.loads(sim('list','devices','available','-j'))['devices']
           devices=[(tuple(map(int,r.split('iOS-')[-1].split('-'))),v) for r,vs in sets.items() if 'iOS-' in r for v in vs if v['name'].startswith('iPhone')]
-          osver,phone=max(devices,key=lambda x:(x[0],x[1]['name']=='iPhone 16'))
+          osver,phone=max(devices,key=lambda x:(x[0][0]==18,x[0],x[1]['name']=='iPhone 16'))
           print('Simulator:',osver,phone['name'],flush=True)
           uid=phone['udid']
           sim('bootstatus',uid,'-b')
-          sim('openurl',uid,url+'phone')
-          seen.wait(70)
-          seen.clear()
-          subprocess.run(['open','-a','Safari',url+'mac'],check=True)
-          seen.wait(45)
+          print('iPhone booted',flush=True)
+          for attempt in range(3):
+            if any('iPhone' in r['ua'] for r in reports):break
+            try:sim('openurl',uid,url+'phone'+str(attempt))
+            except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as e:print('Launch:',e,flush=True)
+            seen.wait(35)
+            seen.clear()
+          if not any('iPhone' in r['ua'] for r in reports):
+            sim('io',uid,'screenshot','ui.png')
+            with open('read.swift','w') as swift:
+              swift.write("""import Vision
+          import Foundation
+          let request = VNRecognizeTextRequest()
+          try VNImageRequestHandler(url:URL(fileURLWithPath:"ui.png")).perform([request])
+          for item in request.results ?? [] { print(item.topCandidates(1).first!.string) }
+          """)
+            subprocess.run(['swift','read.swift'])
           assert any('iPhone' in r['ua'] and 'Safari' in r['ua'] for r in reports),'Missing iPhone Safari'
           assert any('Macintosh' in r['ua'] for r in reports),'Missing desktop Safari'
           assert all(all(v for _,v in r['results']) for r in reports)
