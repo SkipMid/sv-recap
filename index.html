@@ -18,6 +18,20 @@ footer{border-top:1px solid var(--rule);padding:20px 0 30px;display:flex;align-i
 #result h1{font-size:clamp(29px,4vw,46px);max-width:31ch;overflow-wrap:anywhere}#result .intro{font-size:16px;margin:10px 0 18px}#result .row{align-items:start}#result .actions{gap:9px}.nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid var(--rule);margin-top:22px}.nav button{padding:12px 4px;color:var(--dim);border:0;border-radius:0;background:none;border-bottom:3px solid transparent}.nav button[aria-pressed=true]{border-color:var(--pine);color:var(--pine)}.nav input{padding:8px 12px;width:min(240px,100%);margin:5px 0 9px auto}.nav select{padding:8px;width:auto;font-size:14px}.nav button:hover{text-decoration:underline}
 #items{list-style:none;padding:0;margin:0}#items li{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:baseline;border-bottom:1px solid var(--rule);padding:19px 0;gap:12px}#items li p{font:20px/1.5 Georgia,serif;max-width:74ch;overflow-wrap:anywhere}#items.full li{padding-block:10px}#items.full li p{font-family:inherit;font-size:16px;line-height:1.5}.when{font-size:15px;color:var(--pine);font-weight:650;font-variant-numeric:tabular-nums}.when a{text-decoration-thickness:1px}.sub{margin:17px 0 0;color:var(--dim);font-size:14px}#result details{border-block:1px solid var(--rule);margin-top:20px}#result details input{max-width:670px;margin-block:6px 12px;display:block}mark{background:#ffdf95;color:var(--ink)}#more{margin:20px 0}#feedback{margin-top:10px;font-size:14px;font-weight:600;color:var(--pine)}#result:not([hidden]){animation:appear .26s cubic-bezier(.19,1,.22,1)}@keyframes appear{from{opacity:.58;clip-path:inset(0 0 5%)}to{opacity:1;clip-path:inset(0)}}@media(prefers-reduced-motion:reduce){#result:not([hidden]){animation:none}}
 @media(max-width:840px){#entry{grid-template-columns:1fr;gap:28px}aside{border-top:1px solid var(--rule);padding-top:24px}.bar{height:auto;padding:16px 0}.privacy{font-size:13px}.nav input{width:100%;margin:0 0 10px}.actions{gap:8px}.end{margin:0}main{padding-bottom:18px}}@media(max-width:540px){.privacy{display:none}.fields{grid-template-columns:1fr}.intro{font-size:16px;margin-bottom:19px}#items li{grid-template-columns:1fr;gap:4px}#items li p{font-size:18px}#entry .actions button.main{width:100%;order:-1}.nav{gap:9px}button{padding:8px 12px}.nav button{font-size:14px}.nav select{margin-left:auto;max-width:110px}.brand{font-size:21px}}
+@media(max-width:900px),(pointer:coarse){
+ .fields input,.nav select,input[type=search]{font-size:16px}
+ .nav select,.nav input,#focus{min-height:44px}
+ .fields,.fields label,.fields input,#entry>section{min-width:0}
+ .privacy{display:flex;font-size:13px}
+ .bar{row-gap:6px}
+ .when a{display:inline-flex;align-items:center;min-height:44px}
+ .when br{display:none}
+ .when{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+ #items.full .when{min-height:0}
+ .actions>button{max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-width:540px){.when{flex-direction:row}#items li{padding-block:11px}}
+#manual{margin-block:10px;min-height:120px;height:150px}
 </style></head>
 <body>
 <header><div class="bar">
@@ -35,10 +49,10 @@ footer{border-top:1px solid var(--rule);padding:20px 0 30px;display:flex;align-i
 <span class="small">TXT, VTT, SRT or MD</span><button class="main end" id="make">Create recap <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></div>
 <p role="alert" id="error"></p>
 <details id="metadata"><summary>Add a title or video link</summary>
-<div class="fields"><label>Title<input id="title" maxlength="250" placeholder="Optional video title"></label><label>YouTube link for timestamps<input id="source" type="url" placeholder="Optional YouTube link"></label></div></details>
+<div class="fields"><label>Title<input id="title" maxlength="250" placeholder="Optional video title"></label><label>YouTube link for timestamps<input id="source" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Optional YouTube link"></label></div></details>
 </section>
 <aside><h2>Starting on YouTube?</h2>
-<ol><li>Expand the video description and choose <strong>Show transcript</strong> if available.</li><li>Copy the transcript, including the time labels.</li><li>Paste it here and select <strong>Create recap</strong>.</li></ol>
+<ol><li>Expand the video description and choose <strong>Show transcript</strong> if available.</li><li>Copy the transcript, including the time labels. If you can’t select the text in the YouTube app, try the video in a desktop browser or open a saved caption file here.</li><li>Paste it here and select <strong>Create recap</strong>.</li></ol>
 <section><h2>What you’ll get</h2><p>Highlights use the speaker’s words from different parts of the transcript. Select <strong>Context</strong> to see the surrounding lines.</p>
 <p>Want an action plan? Copy the prepared question and transcript into your preferred AI chat. Nothing is sent automatically.</p></section>
 </aside></div>
@@ -51,7 +65,7 @@ footer{border-top:1px solid var(--rule);padding:20px 0 30px;display:flex;align-i
 <label for="question">What do you want to decide?</label>
 <input id="question" maxlength="800" value="What should I implement now, what should I skip, and how can I test the best idea cheaply?">
 <div class="actions"><button id="copy">Copy question + transcript</button><button id="promptFile">Save as text</button></div>
-<p id="feedback" role="status"></p></details>
+<p id="feedback" role="status"></p><textarea id="manual" aria-label="Question and transcript for manual copying" readonly hidden></textarea></details>
 <div class="nav"><button id="highlights" aria-pressed="true">Highlights</button><button id="full" aria-pressed="false">Transcript</button>
 <select id="limit" aria-label="Number of highlights"><option value="3">Top 3</option><option selected value="6">Top 6</option><option value="10">Top 10</option></select>
 <input id="find" type="search" aria-label="Search transcript" placeholder="Search all captions"></div>
@@ -103,6 +117,20 @@ function youtubeLine(line){
  if(!rest.startsWith(prefix))return line;
  return match[1]+' '+rest.slice(prefix.length).trimStart();
 }
+// Split only at sentence boundaries, keeping decimals, domains and titles intact.
+function sentences(s){
+ const parts=[];let start=0;
+ for(const mark of s.matchAll(/[.!?。！？]+["”’»')\]]*/gu)){
+  const end=mark.index+mark[0].length;
+  if(end<s.length&&!/[。！？]/u.test(mark[0])){
+   if(!/\s/u.test(s[end]))continue;
+   if(mark[0]==='.'&&/\b(?:mr|mrs|ms|dr|prof|sr|jr|vs|e\.g|i\.e|[A-Z])$/i.test(s.slice(Math.max(start,mark.index-6),mark.index)))continue;
+  }
+  parts.push(s.slice(start,end));start=end;
+ }
+ if(start<s.length)parts.push(s.slice(start));
+ return parts;
+}
 function parse(text){
  if(text.length>MAX)throw Error('This transcript is over 3 million characters. Split it into smaller parts.');
  const raw=text.replace(/\r\n?/g,'\n').replace(/^\uFEFF/,'').trim();
@@ -113,12 +141,13 @@ function parse(text){
  const name=archive?decode((raw.match(/^# (.+)$/m)||[])[1]||'').replace(/\\([^\w\s])/g,'$1'):'';
  const link=archive?canonical((raw.match(/^- Source: (.+)$/m)||[])[1]||''):'';
  const rows=[],lines=body.split('\n');
+ const vtt=/^WEBVTT\b/i.test(body.trimStart());
  const ytCopy=lines.some(l=>youtubeLine(l.trim())!==l.trim());
  let stamp=null,cache=[],ignore=false,timed=false,hadHeader=false;
  function flush(){
   let value=cache.join(' ').replace(/\s+/g,' ').trim();cache=[];
   if(!value||/^\[(music|applause|silence)\]$/i.test(value))return;
-  if(rows.length&&stamp!==null&&rows.at(-1).text===value)return;
+  if(rows.length&&stamp!==null&&rows[rows.length-1].text===value&&rows[rows.length-1].sec===stamp)return;
   rows.push({sec:stamp,text:value});
  }
  for(let i=0;i<lines.length;i++){
@@ -128,8 +157,8 @@ function parse(text){
    line=youtubeLine(line);
   }
   if(!line){ignore=false;if(cache.length){flush();stamp=null}continue}
-  if(/^(?:NOTE|STYLE|REGION)(?:\s|$)/.test(line)){ignore=true;continue}
-  if(ignore||/^(?:WEBVTT\b|Kind:|Language:)/i.test(line))continue;
+  if(vtt&&/^(?:NOTE|STYLE|REGION)(?:\s|$)/.test(line)){ignore=true;continue}
+  if(ignore||vtt&&/^(?:WEBVTT\b|Kind:|Language:)/i.test(line))continue;
   if(/^\d+$/.test(line)&&lines[i+1]?.includes('-->'))continue;
   let hit=line.match(/^\[?((?:\d{1,3}:)?\d{1,3}:\d{2}(?:[.,]\d{1,3})?)(?:\s*-->\s*[\d:,.]+)?\]?(?:\s+|$)/);
   if(hit){
@@ -138,13 +167,13 @@ function parse(text){
    stamp=hit[1].replace(',','.').split(':').reduce((a,v)=>a*60+Number(v),0);
    line=line.slice(hit[0].length).replace(/^(?:(?:align|position|size|line|vertical|region):\S+\s*)+/,'');
   }
-  line=decode(line.replace(/<[^>]{1,100}>/g,'')).trim();
+  line=decode(line.replace(/<\/?(?:b|i|u|s|ruby|rt|c|v|lang|font|strong|em|span)(?:[.\s][^>]{0,100})?>|<(?:\d+:)?\d+:\d{2}[.,]\d{3}>/gi,'')).trim();
   if(line)cache.push(line);
  }
  flush();
  if(!rows.length)throw Error('No spoken text found. Try another transcript or file.');
  if(!timed&&rows.length===1){
-  const parts=rows[0].text.match(/[^.!?。！？]+(?:[.!?。！？]+|$)/gu)||[];
+  const parts=sentences(rows[0].text);
   if(parts.length>1){rows.length=0;for(let part of parts)if(part.trim())rows.push({sec:null,text:part.trim()})}
  }
  return {name,link,rows,timed};
@@ -162,12 +191,12 @@ function selectHighlights(rows,max,focus=""){
  rows.forEach((r,i)=>{
   let a=r.text.replace(/^(?:>>\s*|Speaker [0-9]+:\s*)/,'').trim();
   if(!a)return;
-  const pieces=a.match(/[^.!?。！？]+(?:[.!?。！？]+["”’]?|$)/gu)||[a];
+  const pieces=sentences(a);
   for(let part of pieces){
    part=part.trim();if(!part)continue;
    if(!carry)from=i;
    carry+=(carry?' ':'')+part;
-   if(/[.!?。！？]["”’]?$/.test(part)||carry.length>360)take();
+   if(/[.!?。！？]["”’»')\]]*$/.test(part)||carry.length>360)take();
   }
  });
  take();if(!candidates.length)return rows.slice(0,max).map((r,i)=>({...r,idx:i}));
@@ -217,14 +246,24 @@ function exportText(m,high){
 // UI
 let model=null,view='highlights',page=100,anchor=-1,origin='';
 function sayError(e){$('error').textContent=e.message||String(e)}
+function clearManual(){
+ $('manual').hidden=true;$('manual').value='';$('feedback').textContent='';
+}
 function setText(raw,label='',link=''){
+ clearManual();
  $('raw').value=raw;$('title').value=label;$('source').value=link;$('error').textContent='';origin=label;
 }
-function showEntry(){ $('result').hidden=true;$('entry').hidden=false;$('raw').focus();window.scrollTo(0,0) }
-function start(){
+function showEntry(){
+ clearManual();$('result').hidden=true;$('entry').hidden=false;
+ if(matchMedia('(pointer:coarse)').matches)$('sample').focus({preventScroll:true});
+ else $('raw').focus();
+ window.scrollTo(0,0);
+}
+function start(prepared){
  try{
-  const parsed=parse($('raw').value),src=$('source').value.trim();
+  const parsed=prepared||parse($('raw').value),src=$('source').value.trim();
   if(src&&!canonical(src)){$('metadata').open=true;throw Error('Check the YouTube link or leave it blank.')}
+  parsed.rows.forEach((r,i)=>{r.idx=i});
   model={...parsed,title:$('title').value.trim()||parsed.name||origin||'Video recap',link:canonical(src)||parsed.link};
   model.picks=selectHighlights(model.rows,Number($('limit').value));
   $('outTitle').textContent=model.title;
@@ -239,7 +278,7 @@ function render(){
  $('focusWrap').hidden=full;$('save').disabled=!model.picks.length;
  const list=$('items');list.replaceChildren();list.className=full?'full':'';
  $('limit').hidden=full;$('highlights').setAttribute('aria-pressed',String(!full));$('full').setAttribute('aria-pressed',String(full));
- const indexed=model.rows.map((r,i)=>({...r,idx:i}));
+ const indexed=full?model.rows:[];
  const all=q?indexed.filter(r=>r.text.toLowerCase().includes(q)):full?indexed:model.picks;
  const shown=all.slice(0,page);
  const noun=all.length===1?'passage':'passages';
@@ -273,7 +312,9 @@ function save(text,ext){
 async function readFile(f){
  if(!f)return;
  if(!/\.(txt|vtt|srt|md)$/i.test(f.name)||f.size>MAX)return sayError('Choose a TXT, VTT, SRT or Markdown file up to 3 MB.');
- try{const data=await f.text();parse(data);setText(data);origin=f.name.replace(/\.[^.]+$/,'');start()}catch(e){sayError(e)}
+ let data;
+ try{data=await f.text()}catch{return sayError(Error('This browser could not read the file. Open it in a text editor, copy the captions and paste them above.'))}
+ try{const parsed=parse(data);setText(data);origin=f.name.replace(/\.[^.]+$/,'');start(parsed)}catch(e){sayError(e)}
 }
 $('pick').onclick=()=>$('file').click();$('file').onchange=()=>{readFile($('file').files[0]);$('file').value=''};
 $('raw').ondragover=e=>{e.preventDefault();$('raw').classList.add('over')};
@@ -281,13 +322,26 @@ $('raw').ondragleave=()=>$('raw').classList.remove('over');
 $('raw').ondrop=e=>{e.preventDefault();$('raw').classList.remove('over');readFile(e.dataTransfer.files[0])};
 $('raw').oninput=()=>{if(origin&&$('title').value===origin){$('title').value='';$('source').value=''}origin='';$('error').textContent=''};
 $('sample').onclick=()=>{setText(SAMPLE,'Example · A simpler estimate request');start()};
-$('make').onclick=start;$('edit').onclick=showEntry;
-$('reset').onclick=()=>{model=null;setText('');$('items').replaceChildren();$('find').value='';$('question').value=$('question').defaultValue;$('outTitle').textContent='';$('summary').textContent='';$('metadata').open=false;showEntry()};
+$('make').onclick=()=>start();$('edit').onclick=showEntry;
+$('reset').onclick=()=>{model=null;$('focus').value='';$('limit').value='6';setText('');$('items').replaceChildren();$('find').value='';$('question').value=$('question').defaultValue;$('outTitle').textContent='';$('summary').textContent='';$('metadata').open=false;showEntry()};
 for(const id of ['highlights','full'])$(id).onclick=()=>{view=id;anchor=-1;page=100;$('find').value='';render()};
 function updatePicks(){if(!model)return;model.picks=selectHighlights(model.rows,Number($('limit').value),$('focus').value);render()}
 $('limit').onchange=updatePicks;$('focus').oninput=updatePicks;
 $('find').oninput=()=>{page=100;anchor=-1;render()};$('more').onclick=()=>{page+=100;render()};
 $('save').onclick=()=>save(exportText(model,true),'.md');$('saveAll').onclick=()=>save($('raw').value,'-transcript.txt');
 $('promptFile').onclick=()=>save(promptText(model,$('question').value),'-question.txt');
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(promptText(model,$('question').value));$('feedback').textContent='Copied. Paste into your AI chat when ready.'}catch{$('feedback').textContent='Clipboard access is unavailable. Use Save as text instead.'}};
+$('question').oninput=clearManual;
+$('copy').onclick=async()=>{
+ clearManual();
+ const original=model,question=$('question').value,value=promptText(original,question);
+ const current=()=>model===original&&!$('result').hidden&&$('question').value===question;
+ try{
+  await navigator.clipboard.writeText(value);
+  if(current())$('feedback').textContent='Copied. Paste into your AI chat when ready.';
+ }catch{
+  if(!current())return;
+  const el=$('manual');el.value=value;el.hidden=false;el.focus();el.select();el.setSelectionRange(0,value.length);
+  $('feedback').textContent='Automatic copying is unavailable. Copy the selected text below, or choose Save as text.';
+ }
+};
 </script></body></html>
