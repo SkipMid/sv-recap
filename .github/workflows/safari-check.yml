@@ -48,7 +48,12 @@ jobs:
               const w=frame.contentWindow;
               await w.readFile(new w.File(['WEBVTT\\n\\n00:00.000 --> 00:03.000\\nStart.\\n\\n00:03.000 --> 00:05.000\\nEnd.'],'check.vtt',{type:'text/vtt'}));
               ok('caption file',by('summary').textContent.includes('2 passages · Timestamped')&&by('items').textContent.includes('0:03'));
-              click('reset');input('raw','https://youtu.be/9G5hE_tJIpA');click('make');ok('link warning',!!by('error').textContent);
+              by('ai').open=true;
+              Object.defineProperty(w.navigator,'clipboard',{value:undefined,configurable:true});
+              click('copy');ok('manual copy when blocked',!by('manual').hidden&&by('manual').value.includes('[0:03] End.'));
+              input('question','Next?');ok('manual text cleared',by('manual').hidden&&by('manual').value==='');
+              click('reset');ok('start over',!by('raw').value&&by('question').value!=='Next?');
+              input('raw','https://youtu.be/9G5hE_tJIpA');click('make');ok('link warning',!!by('error').textContent);
             }catch(err){results.push([err.message,false])}
             await fetch('/report',{method:'POST',body:JSON.stringify({ua:navigator.userAgent,width:innerWidth,results})});
           };
@@ -74,11 +79,12 @@ jobs:
           seen.clear()
           sets=json.loads(sim('list','devices','available','-j'))['devices']
           devices=[(tuple(map(int,r.split('iOS-')[-1].split('-'))),v) for r,vs in sets.items() if 'iOS-' in r for v in vs if v['name'].startswith('iPhone')]
-          osver,phone=max(devices,key=lambda x:(x[0][0]==18,x[0],x[1]['name']=='iPhone 16'))
+          osver,phone=max(devices,key=lambda x:(x[0],x[1]['name']=='iPhone 16'))
           print('Simulator:',osver,phone['name'],flush=True)
           uid=phone['udid']
           sim('bootstatus',uid,'-b')
           print('iPhone booted',flush=True)
+          time.sleep(10)
           for attempt in range(3):
             if any('iPhone' in r['ua'] for r in reports):break
             try:sim('openurl',uid,url+'phone'+str(attempt))
