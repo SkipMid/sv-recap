@@ -6,14 +6,15 @@ on:
 permissions: {}
 jobs:
   desktop:
-    runs-on: ubuntu-24.04
+    runs-on: windows-2025
     timeout-minutes: 8
     steps:
       - name: Exercise the public page and offline download
+        shell: bash
         run: |
-          python3 -m venv checks
-          checks/bin/pip -q install selenium
-          checks/bin/python -u - <<'PY'
+          python -m venv checks
+          checks/Scripts/pip -q install selenium
+          checks/Scripts/python -u - <<'PY'
           from selenium import webdriver
           from selenium.webdriver.common.by import By
           from selenium.webdriver.support.ui import WebDriverWait
@@ -22,6 +23,7 @@ jobs:
           from selenium.webdriver.firefox.service import Service as FirefoxService
           import tempfile, urllib.request, zipfile, hashlib, shutil, time, traceback, os
           from pathlib import Path
+          os.environ['SE_AVOID_STATS']='true'
           url='https://skipmid.github.io/sv-recap/'
           digest='54a12d14d63204167bac31b2ca538dc67be62c8628e836f33ca104403ffa9fe9'
           base=Path(tempfile.mkdtemp())
@@ -78,7 +80,7 @@ jobs:
             try:
               options=opt()
               options.add_argument('-headless' if name=='Firefox' else '--headless=new')
-              exe=shutil.which(binary) or os.path.join(os.environ.get(env,''),binary)
+              exe=shutil.which(binary) or os.path.join(os.environ.get(env,''),binary+'.exe')
               with driver(options=options,service=service(executable_path=exe) if os.path.isfile(exe) else service()) as browser:test(browser,name)
             except Exception:
               traceback.print_exc()
