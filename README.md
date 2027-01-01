@@ -4,7 +4,7 @@
 
 Find the parts worth keeping in a long transcript. SV Recap selects passages from across the video, keeps their timestamps and lets you read the surrounding lines before you save anything.
 
-**[Open SV Recap](https://skipmid.github.io/sv-recap/)** · [Get the offline HTML file](https://skipmid.github.io/sv-recap/#offline) · [Download ZIP](https://github.com/SkipMid/sv-recap/archive/refs/heads/main.zip)
+**[Open SV Recap](https://skipmid.github.io/sv-recap/)** · [Download for offline use (ZIP)](https://github.com/SkipMid/sv-recap/archive/refs/heads/main.zip)
 
 Free to use. No account, credits, extension or API key required.
 
@@ -19,7 +19,7 @@ SV Recap ranks excerpts using word frequency, position and English language cues
 
 ## Use it offline
 
-Open [SV Recap](https://skipmid.github.io/sv-recap/#offline) and choose **Download for offline use** at the bottom of the page. Open the saved `SV-Recap-Free.html` in a modern browser. If your browser blocks the HTML download, download and extract the ZIP and open `index.html` instead. The entire app is in one file. These links include the fix for duplicate English timestamps copied from YouTube. If you have v1.0.1 or earlier, download a fresh copy.
+Choose **Download for offline use** at the bottom of [SV Recap](https://skipmid.github.io/sv-recap/#offline) or use the ZIP link above. Extract the ZIP, open the `sv-recap-main` folder, and double-click `index.html` to run it in a modern browser. You can keep just `index.html` and rename it `SV-Recap-Free.html` if you like. The entire app is in one file. These links include the fix for duplicate English timestamps copied from YouTube. If you have v1.0.1 or earlier, download a fresh copy.
 
 ## What stays on your device
 
