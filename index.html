@@ -59,10 +59,11 @@ footer{border-top:1px solid var(--rule);padding:20px 0 30px;display:flex;align-i
 <p id="count" role="status" class="sub"></p><ol id="items"></ol><button id="more" hidden>Show more lines</button>
 </section>
 </main>
-<footer><span>SV Recap Free &nbsp;·&nbsp; The video, without the watching.</span><span>Save your results before closing this tab.</span><a href="https://github.com/SkipMid/sv-recap" target="_blank" rel="noopener noreferrer">View on GitHub</a><span>If SV Recap saved you time, you can <a href="https://buy.stripe.com/00wbJ294M9vj1S3biCcV206" rel="noopener noreferrer" target="_blank">leave an optional tip via Stripe</a>.</span></footer>
+<footer><a id="offline" href="./index.html" download="SV-Recap-Free.html" hidden>Download for offline use</a><span>SV Recap Free &nbsp;·&nbsp; The video, without the watching.</span><span>Save your results before closing this tab.</span><a href="https://github.com/SkipMid/sv-recap" target="_blank" rel="noopener noreferrer">View on GitHub</a><span>If SV Recap saved you time, you can <a href="https://buy.stripe.com/00wbJ294M9vj1S3biCcV206" rel="noopener noreferrer" target="_blank">leave an optional tip via Stripe</a>.</span></footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+$('offline').hidden=location.protocol==='file:';
 const SAMPLE="0:00 We kept losing estimate requests because customers had to fill out eleven fields on a phone.\n0:14 Our first guess was that the page needed more photos. A short test changed our minds.\n0:29 Three of five people stopped when we asked them to measure the entire job before calling us.\n0:47 We reduced the form to a name, a callback number and a short description of the work.\n1:02 The owner still needed a way to screen jobs that were outside the service area.\n1:20 Adding a ZIP code gave us that information without making the customer do an estimate.\n1:43 The next step is to count qualified calls and booked jobs for two weeks before changing anything else.";
 const MAX=3000000;
 function canonical(input){
